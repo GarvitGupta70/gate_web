@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Scan</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+
+body{
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  color:white;
+}
+
+/* 🌌 PARTICLES */
+#particles{
+  position:fixed;
+  width:100%;
+  height:100%;
+  z-index:-1;
+}
+
+/* 🔥 NAVBAR */
+.navbar{
+  position:fixed;
+  top:0;
+  width:100%;
+  padding:15px 40px;
+  display:flex;
+  justify-content:space-between;
+  background:rgba(0,0,0,0.2);
+  backdrop-filter:blur(10px);
+}
+
+.navbar a{
+  color:white;
+  text-decoration:none;
+  margin-left:20px;
+}
+
+/* 🧊 GLASS */
+.glass{
+  backdrop-filter:blur(15px);
+  background:rgba(255,255,255,0.1);
+  border-radius:15px;
+  padding:20px;
+}
+
+/* 📦 LAYOUT */
+.container{
+  padding-top:100px;
+  max-width:1100px;
+  margin:auto;
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:20px;
+}
+
+/* 📷 CAMERA */
+.camera-wrapper{
+  position:relative;
+}
+
+.camera{
+  width:100%;
+  border-radius:10px;
+}
+
+/* 🔍 SCAN LINE */
+.scan-line{
+  position:absolute;
+  width:100%;
+  height:2px;
+  background:#00ffcc;
+  box-shadow:0 0 10px #00ffcc;
+  animation:scanMove 2s infinite;
+}
+
+@keyframes scanMove{
+  0%{top:0}
+  100%{top:100%}
+}
+
+/* 🎯 FACE BOX */
+.face-box{
+  position:absolute;
+  width:150px;
+  height:150px;
+  border:2px solid #00ffcc;
+  border-radius:10px;
+  animation:facePulse 1s infinite alternate;
+}
+
+.corner{
+  position:absolute;
+  width:20px;height:20px;
+  border-color:#00ffcc;
+}
+.tl{top:-2px;left:-2px;border-top:2px solid;border-left:2px solid}
+.tr{top:-2px;right:-2px;border-top:2px solid;border-right:2px solid}
+.bl{bottom:-2px;left:-2px;border-bottom:2px solid;border-left:2px solid}
+.br{bottom:-2px;right:-2px;border-bottom:2px solid;border-right:2px solid}
+
+.face-info{
+  position:absolute;
+  bottom:-30px;
+  width:100%;
+  display:flex;
+  justify-content:space-between;
+  font-size:.75rem;
+  color:#00ffcc;
+}
+
+.hidden{display:none}
+
+@keyframes facePulse{
+  from{box-shadow:0 0 10px #00ffcc}
+  to{box-shadow:0 0 25px #00ffcc}
+}
+
+/* 🎯 STATUS */
+.status{
+  margin-top:15px;
+  text-align:center;
+  padding:15px;
+  border-radius:10px;
+  font-weight:500;
+  transition:all .3s;
+}
+
+.scanning{
+  background:rgba(0,200,255,0.15);
+  border:1px solid #00cfff;
+}
+
+.granted{
+  background:rgba(0,255,120,0.2);
+  border:1px solid #00ff88;
+  box-shadow:0 0 25px rgba(0,255,120,0.6);
+  animation:unlockPulse 0.6s ease;
+}
+
+.denied{
+  background:rgba(255,0,60,0.2);
+  border:1px solid #ff2d55;
+  box-shadow:0 0 25px rgba(255,0,60,0.6);
+  animation:shake 0.4s;
+}
+
+@keyframes unlockPulse{
+  0%{transform:scale(0.95);opacity:.5}
+  100%{transform:scale(1);opacity:1}
+}
+
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-5px)}
+  75%{transform:translateX(5px)}
+}
+
+/* 📊 SIDE */
+.stat{margin:10px 0}
+</style>
+</head>
+
+<body>
+
+<div id="particles"></div>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <div>🔐 Gate Security</div>
+  <div>
+    <a href="/">Home</a>
+    <a href="/register">Register</a>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- LEFT -->
+  <div class="glass">
+    <h2>Live Camera</h2>
+
+    <div class="camera-wrapper">
+
+      <img src="http://localhost:5000/video_feed"
+           class="camera"
+           onerror="this.style.display='none'">
+
+      <!-- FACE BOX -->
+      <div id="faceBox" class="face-box hidden">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <div class="face-info">
+          <span id="personName">Detecting...</span>
+          <span id="confidence">0%</span>
+        </div>
+      </div>
+
+      <!-- SCAN LINE -->
+      <div class="scan-line"></div>
+
+    </div>
+
+    <!-- STATUS -->
+    <div class="status scanning" id="statusBox">
+      🔍 Scanning...
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div class="glass">
+    <h3>System Info</h3>
+    <div class="stat">Users: <span id="users">0</span></div>
+    <div class="stat">Granted: <span id="g">0</span></div>
+    <div class="stat">Denied: <span id="d">0</span></div>
+  </div>
+
+</div>
+
+<script>
+
+/* 🎯 FACE SHOW */
+function showFace(name="Unknown", conf=0){
+  const box = document.getElementById("faceBox");
+  box.classList.remove("hidden");
+
+  document.getElementById("personName").innerText = name;
+  document.getElementById("confidence").innerText = conf + "%";
+
+  box.style.top = (20 + Math.random()*40) + "%";
+  box.style.left = (20 + Math.random()*40) + "%";
+}
+
+function hideFace(){
+  document.getElementById("faceBox").classList.add("hidden");
+}
+
+/* STATUS */
+function updateStatus(type, name="User") {
+  const box = document.getElementById("statusBox");
+
+  if(type === "granted"){
+    box.className = "status granted";
+    box.innerHTML = "✅ Gate Open — Welcome " + name;
+    playSound("open");
+  }
+  else if(type === "denied"){
+    box.className = "status denied";
+    box.innerHTML = "🚫 Access Denied";
+    playSound("denied");
+  }
+  else{
+    box.className = "status scanning";
+    box.innerHTML = "🔍 Scanning...";
+  }
+}
+
+/* 🔊 SOUND */
+function playSound(type){
+  let audio = new Audio(
+    type === "open"
+      ? "https://assets.mixkit.co/sfx/preview/mixkit-unlock-game-notification-253.mp3"
+      : "https://assets.mixkit.co/sfx/preview/mixkit-error-126.mp3"
+  );
+  audio.play();
+}
+
+/* DEMO LOOP (REMOVE LATER) */
+setInterval(()=>{
+  const r = Math.random();
+
+  if(r < 0.5){
+    showFace("Arjun", Math.floor(Math.random()*20+80));
+    updateStatus("granted","Arjun");
+  }
+  else if(r < 0.8){
+    showFace("Unknown", Math.floor(Math.random()*50+30));
+    updateStatus("denied");
+  }
+  else{
+    hideFace();
+    updateStatus("scanning");
+  }
+
+},3000);
+
+/* 🌌 PARTICLES */
+tsParticles.load("particles", {
+  particles: {
+    number: { value: 90 },
+    move: { enable: true, speed: 8, straight: true },
+    size: { value: 2 }
+  }
+});
+
+</script>
+
+</body>
+</html>
